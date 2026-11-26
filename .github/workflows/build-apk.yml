@@ -81,10 +81,20 @@ jobs:
         continue-on-error: true
         run: |
           set -x
-          for app in /Applications/Xcode_*.app; do [ -e "$app" ] && sudo rm -rf "$app"; done
+          # Only delete extra versioned Xcodes when a healthy standalone
+          # /Applications/Xcode.app survives; first run broke xcode-select by
+          # removing the selected versioned app.
+          if [ "$(ls -d /Applications/Xcode_*.app 2>/dev/null | wc -l)" -gt 1 ] \
+             && [ -d /Applications/Xcode.app ] && [ ! -L /Applications/Xcode.app ]; then
+            for app in /Applications/Xcode_*.app; do sudo rm -rf "$app"; done
+          fi
+          if [ "$(xcode-select -p 2>/dev/null)" = "/Library/Developer/CommandLineTools" ]; then
+            [ -d /Applications/Xcode.app ] && sudo xcode-select -s /Applications/Xcode.app
+          fi
           rm -rf "$HOME/Library/Developer/CoreSimulator/Caches" \
                  "$HOME/Library/Developer/CoreSimulator/Volumes" \
                  "$HOME/Library/Caches/Google" || true
+          xcodebuild -version || { echo "::error::Xcode unusable"; exit 1; }
           df -h / || true
 
       - name: Set up JDK 21
@@ -144,10 +154,11 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           QT_LOGIN_ARGS=""
           if [ -n "${QT_LOGIN:-}" ]; then QT_LOGIN_ARGS="--login $QT_LOGIN"; fi
-          # Installs to exactly $HOME/Qt/android/6.11.1/android_arm64_v8a, which
-          # app/build.gradle.kts requires for Qt6Android.jar.
+          # aqt positional order: host target <version> <arch>. Installs to exactly
+          # $HOME/Qt/android/6.11.1/android_arm64_v8a, which app/build.gradle.kts
+          # requires for Qt6Android.jar.
           # shellcheck disable=SC2086
-          python3 -m aqt install-qt mac android android_arm64_v8a "$QT_VERSION" \
+          python3 -m aqt install-qt mac android "$QT_VERSION" android_arm64_v8a \
             -O "$HOME/Qt/android" $QT_LOGIN_ARGS
           # Host tools: aqt names the desktop dir clang_64; scripts want .../6.11.1/macos.
           # shellcheck disable=SC2086

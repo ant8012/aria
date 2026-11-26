@@ -183,6 +183,25 @@ jobs:
           skip doctor || true
           skip android sdk install
 
+      - name: Point SwiftPM at ScoreScanner mirror
+        # download.onnxruntime.ai serves a wrong-host cert / 404s since 2026-11-20/21,
+        # so ScoreScanner's onnxruntime binaryTarget can't resolve on clean machines.
+        # ant8012/ScoreScanner@0.1.26 keeps the identical checksum and fetches the
+        # bytes from the ant8012/aria 'deps' release (seeded from lawkitt/mdoc's
+        # byte-identical copy of Microsoft's original archive).
+        working-directory: MuseReaderAndroid/Aria
+        run: |
+          mkdir -p .swiftpm/configuration
+          cat > .swiftpm/configuration/mirrors.json <<'EOF'
+          [
+            {
+              "originalURL": "https://github.com/hdi200/ScoreScanner.git",
+              "mirrorURL": "https://github.com/ant8012/ScoreScanner.git"
+            }
+          ]
+          EOF
+          cat .swiftpm/configuration/mirrors.json
+
       - name: Link shared iOS sources
         working-directory: MuseReaderAndroid
         run: |

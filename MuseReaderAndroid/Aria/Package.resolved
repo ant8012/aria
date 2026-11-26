@@ -4,7 +4,7 @@
     {
       "identity" : "scorescanner",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/hdi200/ScoreScanner.git",
+      "location" : "https://github.com/ant8012/ScoreScanner.git",
       "state" : {
         "revision" : "28b7315be0b4b0ca6a21356b2edd2a01dab28c3d",
         "version" : "0.1.26"

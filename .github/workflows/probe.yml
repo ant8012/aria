@@ -1,0 +1,17 @@
+name: Runner probe
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label to test"
+        type: string
+        default: ubuntu-latest
+jobs:
+  probe:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 10
+    steps:
+      - name: Hello
+        run: |
+          echo "runner OS assigned: $(uname -a)"
+          df -h / | tail -1
